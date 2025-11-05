@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Open Word Document Inside Page</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      display: flex; flex-direction: column; align-items: center;
+      gap: 16px; padding: 24px; background: #f4f4f4;
+    }
+    .btn {
+      display: inline-block; padding: 12px 20px; background: #0078d4;
+      color: #fff; border-radius: 8px; text-decoration: none; font-size: 16px;
+    }
+    .btn:hover { background: #005a9e; }
+    iframe {
+      width: 100%; max-width: 960px; height: 560px;
+      border: 2px solid #ccc; border-radius: 8px; background: #fff; display: none;
+    }
+    .hint { color: #444; font-size: 14px; }
+    .error { color: #a40000; font-size: 14px; display: none; }
+  </style>
+</head>
+
+<!-- Make URLs translatable for Transifex Live -->
+<body tx-content="translate_urls">
+  <!-- Transifex will extract this link text and the href value -->
+  <!-- Replace href with your public .docx URL, or keep /sample_translation_doc.docx if you will upload the file -->
+  <a id="openDoc" class="btn" href="/sample_translation_doc.docx">Open Word Document</a>
+
+  <div class="hint">
+    The document URL must be public over HTTPS. Private or auth protected links will not render.
+  </div>
+
+  <div id="error" class="error">Could not load the document. Check that the link is public and reachable.</div>
+
+  <iframe id="docFrame" title="Document preview"></iframe>
+
+  <script>
+    const btn = document.getElementById("openDoc");
+    const frame = document.getElementById("docFrame");
+    const errorBox = document.getElementById("error");
+
+    // Pick an embed viewer based on the URL domain
+    function buildEmbedSrc(rawUrl) {
+      const url = rawUrl.trim();
+      const lower = url.toLowerCase();
+
+      // Google Drive share links
+      if (lower.includes("drive.google.com")) {
+        // docs.google.com/gview can display a public docx by proxying the URL
+        return "https://docs.google.com/gview?embedded=1&url=" + encodeURIComponent(url);
+      }
+
+      // OneDrive or SharePoint public links
+      if (lower.includes("onedrive.live.com") || lower.includes("sharepoint.com")) {
+        return "https://view.officeapps.live.com/op/embed.aspx?src=" + encodeURIComponent(url);
+      }
+
+      // Generic public .docx over https
+      if (lower.startsWith("https://") && lower.endsWith(".docx")) {
+        return "https://view.officeapps.live.com/op/embed.aspx?src=" + encodeURIComponent(url);
+      }
+
+      // Fallback to Google viewer
+      return "https://docs.google.com/gview?embedded=1&url=" + encodeURIComponent(url);
+    }
+
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+
+      // Use the browser resolved absolute URL so translated relative paths also work
+      const absoluteUrl = btn.href;
+
+      // Basic guard. Office and Google viewers need an https URL they can fetch anonymously.
+      if (!absoluteUrl.startsWith("https://") && !absoluteUrl.startsWith(window.location.origin)) {
+        errorBox.textContent = "The URL must be public and served over HTTPS.";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      errorBox.style.display = "none";
+      frame.src = buildEmbedSrc(absoluteUrl);
+      frame.style.display = "block";
+    });
+  </script>
+
+  <noscript>
+    JavaScript is required to embed the document. You can still
+    <a href="/sample_translation_doc.docx">download it here</a>.
+  </noscript>
+</body>
+</html>
